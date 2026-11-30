@@ -10,6 +10,15 @@
             li{
                 margin:10px;
             }
+            table{
+                border-collapse: collapse;
+                margin: 10px 0;
+            }
+            th, td{
+                border: 1px solid #999;
+                padding: 4px 8px;
+                text-align: center;
+            }
         </style>
     </head>
     <body>
@@ -273,6 +282,260 @@ async function loadTrails(area){
 
         <hr>
 
-        <p><i>Les étapes suivantes (construction du graphe des chemins, premier calcul de boucle, optimisation) seront ajoutées à ce guide par la suite.</i></p>
+        <h2>Étape 7 : Construire le graphe des chemins</h2>
+        <p>
+            <b>Objectif :</b> à partir des objets de l'étape 6 et des altitudes de l'étape 4, construire en mémoire le <b>graphe</b> des chemins de randonnée d'un rectangle.
+            C'est sur ce graphe que seront calculées toutes les chemins des étapes suivantes.
+        </p>
+        <ul>
+            <li>
+                Écrivez le code qui, étant donné une zone définie par un rectangle, fournit la liste de tous ses chemins de randonnée sous forme d'objets de l'étape 6.
+                Chacun des chemins devra également avoir l'altitude de ses points. Pour ce faire, utilisez la fonction permettant de récupérer l'altitude à l'étape 4.
+
+                <br><br><i>Vous remarquerez qu'il y a beaucoup de points pour lesquels vous devrez obtenir l'altitude, il faudra faire attention à la manière dont vous récupérerez les altitudes. <br>
+                Faire une requête par point produira un très grand nombre de requêtes, ce ne sera pas optimal. Faire une seule requête pour tous les points nécessitera beaucoup de temps avant d'avoir une réponse.</i>
+            </li>
+            <li>
+                Le graphe à construire est défini de la manière suivante :
+                <ul>
+                    <li>Les <b>nœuds</b> sont les extrémités des chemins. Dans les données de swisstopo, les chemins sont coupés à chaque croisement : deux chemins ne se touchent qu'à leurs extrémités, et deux extrémités qui se touchent ont exactement les mêmes coordonnées. Deux chemins qui ont une extrémité commune partagent donc le même nœud.</li>
+                    <li>Chaque chemin relie deux nœuds et peut être parcouru <b>dans les deux sens</b>.</li>
+                    <li>
+                        Pour chaque sens de parcours d'un chemin, il faut connaître :
+                        <ul>
+                            <li>sa <b>longueur</b> : la somme des longueurs horizontales (en 2D) des segments du chemin, en mètres ;</li>
+                            <li>sa <b>montée</b> (dénivelé positif) : la somme des différences d'altitude <i>positives</i> entre deux sommets successifs, dans le sens de la marche, en mètres ;</li>
+                            <li>sa <b>descente</b> (dénivelé négatif) : la somme des différences d'altitude <i>négatives</i> entre deux sommets successifs, dans le sens de la marche, comptées positivement, en mètres ;</li>
+                            <li>sa <b>durée</b>, en minutes. <br>
+                                Dans ce projet, on fera la supposition qu'une personne se déplace à l'horizontal à 70m par minute (4,2 km/h) et se déplace verticalement à 5m par minute (300 m/h), <b>aussi bien en montée qu'en descente</b>.
+                                C'est une simplification assez grossière (en pratique, on descend plus vite qu'on ne monte), mais elle suffit pour ce projet.<br>
+                                Pour calculer une durée de trajet, on utilisera donc la formule : <pre><code>durée = distance_horizontale / 70 + (montée + descente) / 5</code></pre>
+                                On pourra arrondir à la minute supérieure, avec au minimum 1 minute pour n'importe quel trajet.
+                            </li>
+                        </ul>
+                        La longueur et la durée sont donc les mêmes dans les deux sens, mais pas la montée : la montée dans un sens est la descente dans l'autre.
+                    </li>
+                </ul>
+            </li>
+            <li>
+                Le graphe doit permettre, pour les étapes suivantes :
+                <ul>
+                    <li>de connaître, depuis un nœud, tous les chemins qui en partent, et le nœud auquel chacun mène ;</li>
+                    <li>de connaître, pour chaque sens de parcours, la longueur, la montée, la durée, l'identifiant du chemin et sa géométrie (pour pouvoir le dessiner plus tard) ;</li>
+                    <li>de retrouver le parcours du même chemin dans l'autre sens ;</li>
+                    <li>de retrouver le nœud qui se trouve à une position donnée.</li>
+                </ul>
+            </li>
+            <li>
+                Concevez les classes nécessaires, chacune dans son module. Quelques questions pour vous guider :
+                <ul>
+                    <li>Quelles classes faut-il, et quelle est la responsabilité de chacune ? Où placer le calcul de la longueur, de la montée et de la descente d'un chemin ?</li>
+                    <li>Comment savoir rapidement si un nœud existe déjà à une position donnée, sans parcourir tous les nœuds ?</li>
+                </ul>
+            </li>
+            <li>
+                Pour tester, avec le second rectangle de l'étape 5 (<code>{ xMin: 2597000, yMin: 1197000, xMax: 2603000, yMax: 1203000 }</code>) :
+                <ul>
+                    <li>le graphe compte <b>160 nœuds</b> ;</li>
+                    <li>nombre de nœuds selon le nombre de chemins qui en partent : 34 nœuds avec 1 chemin, 11 avec 2, 94 avec 3 et 21 avec 4 ;</li>
+                    <li>la longueur totale des 211 chemins est de <b>102,98 km</b> ;</li>
+                    <li>le chemin <code>3795606</code> mesure 580,3 m et sa durée est de 13 min dans les deux sens. Dans un sens, sa montée est de 21,0 m ; dans l'autre, elle est de 1,0 m.</li>
+                </ul>
+            </li>
+            <li>Combien de requêtes et combien de temps faut-il pour obtenir les chemins et les altitudes du rectangle ? Comparez avec vos observations de l'étape 5.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 8 : Dessiner le graphe sur la carte</h2>
+        <p>
+            <b>Objectif :</b> vérifier visuellement le graphe de l'étape 7 en le dessinant sur la carte, et préparer les fonctions de dessin qui serviront, dans les étapes suivantes, à afficher le point de départ et les boucles.
+        </p>
+        <ul>
+            <li>
+                Ajoutez à la carte, par-dessus les tuiles, une couche dans laquelle l'application pourra dessiner ses propres géométries. Les slides <i>OpenLayers</i> et la documentation d'OpenLayers vous indiquent comment faire :
+                <ul>
+                    <li>Couche et source vectorielles : <a href="https://openlayers.org/en/latest/apidoc/module-ol_layer_Vector-VectorLayer.html">VectorLayer</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_source_Vector-VectorSource.html">VectorSource</a></li>
+                    <li>Objets et géométries : <a href="https://openlayers.org/en/latest/apidoc/module-ol_Feature-Feature.html">Feature</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_geom_LineString-LineString.html">LineString</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_geom_Point-Point.html">Point</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_geom_Polygon-Polygon.html">Polygon</a></li>
+                    <li>Styles : <a href="https://openlayers.org/en/latest/apidoc/module-ol_style_Style-Style.html">Style</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke-Stroke.html">Stroke</a>, <a href="https://openlayers.org/en/latest/apidoc/module-ol_style_Circle-CircleStyle.html">CircleStyle</a></li>
+                    <li>Exemples : <a href="https://openlayers.org/en/latest/examples/">https://openlayers.org/en/latest/examples/</a></li>
+                </ul>
+            </li>
+            <li>
+                Le module qui gère la carte doit offrir des fonctions permettant :
+                <ul>
+                    <li>d'effacer tout ce qui a été dessiné ;</li>
+                    <li>de dessiner le contour d'un rectangle (comme ceux de l'étape 5) ;</li>
+                    <li>de dessiner une ligne à partir de la liste de ses coordonnées, avec une couleur et une épaisseur choisies ;</li>
+                    <li>de dessiner un point, avec une couleur et une taille choisies ;</li>
+                    <li>de déplacer et zoomer la carte pour qu'un rectangle soit entièrement visible.</li>
+                </ul>
+                Ces fonctions seront réutilisées jusqu'à la fin du projet. Elles ne doivent donc rien savoir du graphe ni des boucles : elles reçoivent des coordonnées, et c'est le reste de l'application qui décide quoi dessiner.
+            </li>
+            <li>
+                Au chargement de la page, <b>sans aucune interaction</b> de l'utilisateur, dessinez le graphe du second rectangle de l'étape 5 :
+                <ul>
+                    <li>la carte se centre sur ce rectangle, et son contour est dessiné ;</li>
+                    <li>chaque chemin du graphe est dessiné par une ligne ;</li>
+                    <li>chaque nœud est dessiné par un point, dont la couleur dépend du nombre de chemins qui en partent (1, 2, 3 ou plus).</li>
+                </ul>
+                Ce code de test, écrit « en dur », sera remplacé à l'étape 10.
+            </li>
+            <li>
+                Vérifiez sur la carte :
+                <ul>
+                    <li>les lignes dessinées doivent se superposer exactement aux chemins de randonnée de la couche WMTS de l'étape 2 ;</li>
+                    <li>les nœuds doivent se trouver aux croisements et aux extrémités des chemins ;</li>
+                </ul>
+            </li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 9 : Premier calcul de boucle</h2>
+        <p>
+            <b>Objectif :</b> calculer une première boucle, <b>la plus longue possible</b> dans une durée donnée.
+            À cette étape, le résultat n'a pas besoin d'être la meilleure boucle possible, mais il doit toujours être une boucle <b>valide</b>.
+        </p>
+        <ul>
+            <li>
+                Définitions utilisées dans tout le projet :
+                <ul>
+                    <li>Une <b>boucle</b> est une suite de parcours de chemins (chacun dans un sens donné) : chaque parcours commence là où le précédent se termine, le premier part du point de départ et le dernier y revient.</li>
+                    <li>La durée d'une boucle est la somme des durées de ses parcours (étape 7). Sa longueur et sa montée sont calculées de la même manière.</li>
+                    <li>Une boucle est <b>valide</b> si sa durée est inférieure ou égale à la durée maximale demandée. À l'intérieur de cette limite, la durée n'a pas d'importance : une boucle de 2 h 50 qui est plus longue qu'une boucle de 2 h 59 est meilleure.</li>
+                    <li>Dans cette étape, pas besoin de se soucier de créer un chemin intéressant ou de ne pas emprunter un même chemin plusieurs fois.</li>
+                </ul>
+            </li>
+            <li>
+                <b>Point de départ :</b> à partir d'une position (plus tard, le point cliqué), le point de départ est le <b>nœud du graphe le plus proche</b> de cette position, c'est-à-dire le croisement (ou l'extrémité de chemin) le plus proche.
+                Une boucle part donc toujours d'un croisement : il n'est pas possible de partir du milieu d'un chemin.
+            </li>
+            <li>
+                <b>Algorithme :</b> choisissez une méthode simple et rapide à implémenter. Elle doit :
+                <ul>
+                    <li>toujours donner une boucle valide, quelle que soit la durée demandée ;</li>
+                    <li>donner une boucle vide (aucun parcours) s'il n'existe pas de boucle assez courte ;</li>
+                    <li>essayer de faire une boucle longue, sans garantie d'obtenir la meilleure.</li>
+                </ul>
+            </li>
+            <li>Écrivez une fonction qui vérifie qu'une boucle est valide (départ et arrivée au point de départ, parcours qui s'enchaînent, durée respectée), et utilisez-la sur tous vos résultats. Elle vous servira jusqu'à la fin du projet.</li>
+            <li>Pour chaque boucle, il faut pouvoir obtenir sa durée, sa longueur, sa montée et le nombre de chemins différents qu'elle utilise.</li>
+            <li>
+                Testez, toujours sans interaction et en affichant les résultats dans la console, avec les chemins du second rectangle de l'étape 5 et la position <code>2600359.1, 1200136.3</code> :
+                <ul>
+                    <li>le nœud le plus proche est exactement à cette position : c'est un croisement d'où partent 3 chemins ;</li>
+                    <li>calculez les boucles de 1 h, 2 h, 3 h et 4 h, et vérifiez qu'elles sont toutes valides. À titre indicatif, la méthode de la correction donne des boucles de 3,30 km, 5,72 km, 8,95 km et 11,08 km : vos résultats peuvent être différents, meilleurs ou moins bons ;</li>
+                    <li>avec une durée de 2 minutes, aucune boucle n'est possible.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 10 : Afficher les boucles sur la carte</h2>
+        <p>
+            <b>Objectif :</b> rendre l'application interactive : l'utilisateur choisit le point de départ en cliquant sur la carte, et la boucle calculée s'affiche sur la carte.
+        </p>
+        <ul>
+            <li>
+                À chaque clic sur la carte :
+                <ul>
+                    <li>les chemins et les altitudes sont chargés dans un carré, par exemple de 6 x 6 km, centré sur le point cliqué ;</li>
+                    <li>le graphe est construit ;</li>
+                    <li>
+                        le point de départ est déterminé comme à l'étape 9 : c'est le nœud du graphe le plus proche du clic. S'il est à plus de 100 m du clic, l'utilisateur en est informé (il doit cliquer sur un croisement) et aucun calcul n'est fait.<br>
+                        La coordonnée du clic est donnée par la propriété <code>coordinate</code> de l'événement de clic d'OpenLayers (étape 3), en mètres, dans la même projection <code>EPSG:2056</code> que les nœuds.
+                        La distance entre le clic et un nœud peut se calculer avec le théorème de Pythagore.
+                        Il suffit alors de parcourir tous les nœuds du graphe et de garder celui dont la distance est la plus petite</li>
+                    <li>la boucle est calculée et affichée.</li>
+                </ul>
+            </li>
+            <li>
+                Dans le panneau latéral (étape 3), ajoutez :
+                <ul>
+                    <li>un champ pour choisir la durée maximale de la boucle, en heures (3 h par défaut) ;</li>
+                    <li>un bouton qui relance le calcul avec la durée choisie, <b>sans recharger</b> les chemins et les altitudes ;</li>
+                    <li>une zone qui indique ce que fait l'application (chargement en cours, nombre de chemins chargés, erreurs) ;</li>
+                    <li>une zone qui résume la boucle trouvée : durée, longueur (km), montée (m) et nombre de chemins différents.</li>
+                </ul>
+            </li>
+            <li>Sur la carte, affichez le contour de la zone chargée, le point de départ et la boucle, avec les fonctions de l'étape 8. Chaque nouveau calcul remplace l'affichage précédent.</li>
+            <li>
+                L'application doit rester utilisable dans tous les cas :
+                <ul>
+                    <li>un clic pendant un chargement ne doit pas tout mélanger ;</li>
+                    <li>une erreur d'un service (réseau, réponse invalide) est indiquée dans le panneau, pas seulement dans la console ;</li>
+                    <li>s'il n'y a aucune boucle, l'utilisateur en est informé.</li>
+                </ul>
+            </li>
+            <li>Vous pouvez maintenant supprimer le code de test « en dur » des étapes 8 et 9, mais gardez les fonctions qu'il utilisait.</li>
+            <li>
+                Pour tester : cliquez sur le croisement <code>2600359.1, 1200136.3</code> (ouest de Berne). Il doit y avoir 211 chemins dans la zone, et le graphe doit compter 163 nœuds.
+                Cliquez ensuite au milieu d'un long chemin, loin de tout croisement : aucun calcul ne doit être fait.
+                Changez ensuite la durée et relancez le calcul : dans l'onglet <i>Réseau</i> des outils de développement du navigateur, vérifiez qu'aucune requête n'est envoyée.
+            </li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 11 : Boucles sans passer deux fois par le même chemin</h2>
+        <p>
+            <b>Objectif :</b> proposer un second type de boucle, dans lequel chaque chemin est parcouru <b>au plus une fois</b> (dans un sens ou dans l'autre), et permettre à l'utilisateur de choisir le type de boucle.
+        </p>
+        <ul>
+            <li>Passer plusieurs fois par le même <b>nœud</b> reste autorisé : seuls les chemins ne peuvent pas être réutilisés.</li>
+            <li>Complétez votre fonction de vérification de l'étape 9 pour qu'elle contrôle aussi cette nouvelle règle.</li>
+            <li>
+                L'algorithme peut rester simple et ne pas donner la meilleure boucle.</li>
+            <li>
+                Il faut prendre en compte le fait qu'il n'existe pas toujours de boucle sans réutilisation : par exemple, si le point de départ est l'extrémité d'un chemin en cul-de-sac, ou si la durée est trop courte. L'utilisateur doit alors être informé si aucune chemin valide n'a été trouvé.
+            </li>
+            <li>Ajoutez dans le panneau une checkbox permettant de choisir le type de boucle (avec ou sans réutilisation des chemins). Changer de type relance le calcul, sans recharger les données.</li>
+            <li>À titre indicatif, au point de Berne de l'étape 10, la méthode de la correction donne une boucle de 5,95 km en 3 h et de 10,80 km en 4 h sans réutiliser de chemin.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 12 : La boucle avec le plus de dénivelé</h2>
+        <p>
+            <b>Objectif :</b> proposer un second critère : la boucle avec la <b>plus grande montée</b> (dénivelé positif, en mètres) dans la durée donnée, et permettre à l'utilisateur de choisir entre « la plus longue » et « le plus de dénivelé ».
+        </p>
+        <ul>
+            <li>Les règles de validité ne changent pas. Seul ce qui rend une boucle meilleure qu'une autre change : la montée au lieu de la longueur.</li>
+            <li>Les deux critères doivent fonctionner avec les deux types de boucles de l'étape 11, soit quatre combinaisons. Organisez votre code pour ne pas avoir à écrire quatre fois le même algorithme : le critère doit pouvoir être donné aux algorithmes, comme la durée maximale.</li>
+            <li>Ajoutez dans le panneau un moyen de choisir le critère. Changer de critère relance le calcul, sans recharger les données.</li>
+            <li>À titre indicatif, au point de Berne de l'étape 10 et en 3 h, la méthode de la correction donne une montée de 211 m avec réutilisation des chemins, et de 30 m seulement sans réutilisation.</li>
+            <li>Observez les boucles obtenues avec réutilisation des chemins, en particulier pour le dénivelé : à quoi ressemblent-elles ? Est-ce vraiment une randonnée que l'on aurait envie de faire ?</li>
+        </ul>
+
+        <hr>
+
+        <h2>Étape 13 : Mesurer les performances</h2>
+        <p>
+            <b>Objectif :</b> afficher des mesures dans la console du navigateur, pour pouvoir comparer objectivement vos algorithmes, maintenant et après l'étape 14.
+            Il ne s'agit que de messages de debug : l'interface ne change pas.
+        </p>
+        <ul>
+            <li>Après le chargement des données d'un point, affichez dans la console le nombre de requêtes envoyées aux services pour ce point et le temps de chargement, en secondes.</li>
+            <li>
+                Après chaque calcul, affichez dans la console les paramètres (critère, type de boucle, durée maximale) et les résultats (durée, longueur, montée) de la boucle, ainsi que le <b>temps de calcul</b>, en millisecondes.
+                Ne mesurez que le calcul lui-même, sans le chargement ni le dessin. Documentation : <a href="https://developer.mozilla.org/fr/docs/Web/API/Performance/now">performance.now()</a>.
+            </li>
+            <li>
+                Faites les calculs en 3 h et en 4 h, pour les deux critères et les deux types de boucle, depuis les quatre points de référence ci-dessous, et notez vos résultats (par exemple dans le <code>README.md</code> de votre dépôt) : ils serviront de base de comparaison à l'étape 14.
+                <ul>
+                    <li>A : Berne, <code>2600359.1, 1200136.3</code></li>
+                    <li>B : Gurten, <code>2600993.2, 1196732.2</code></li>
+                    <li>C : Neuchâtel, <code>2563499.7, 1207110.9</code></li>
+                    <li>D : Leysin, <code>2568089.6, 1130826.9</code></li>
+                </ul>
+                À titre indicatif, la correction envoie 213 requêtes et met environ 2 secondes pour charger les données du point A.
+            </li>
+        </ul>
+
+        <hr>
+
+        
     </body>
 </html>
