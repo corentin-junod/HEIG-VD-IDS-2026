@@ -513,7 +513,7 @@ async function loadTrails(area){
 
         <h2>Étape 13 : Mesurer les performances</h2>
         <p>
-            <b>Objectif :</b> afficher des mesures dans la console du navigateur, pour pouvoir comparer objectivement vos algorithmes, maintenant et après l'étape 14.
+            <b>Objectif :</b> afficher des mesures dans la console du navigateur, pour pouvoir comparer objectivement vos algorithmes.
             Il ne s'agit que de messages de debug : l'interface ne change pas.
         </p>
         <ul>
@@ -523,7 +523,7 @@ async function loadTrails(area){
                 Ne mesurez que le calcul lui-même, sans le chargement ni le dessin. Documentation : <a href="https://developer.mozilla.org/fr/docs/Web/API/Performance/now">performance.now()</a>.
             </li>
             <li>
-                Faites les calculs en 3 h et en 4 h, pour les deux critères et les deux types de boucle, depuis les quatre points de référence ci-dessous, et notez vos résultats (par exemple dans le <code>README.md</code> de votre dépôt) : ils serviront de base de comparaison à l'étape 14.
+                Faites les calculs en 3 h et en 4 h, pour les deux critères et les deux types de boucle, depuis les quatre points de référence ci-dessous, et notez vos résultats (par exemple dans le <code>README.md</code> de votre dépôt).
                 <ul>
                     <li>A : Berne, <code>2600359.1, 1200136.3</code></li>
                     <li>B : Gurten, <code>2600993.2, 1196732.2</code></li>
@@ -536,6 +536,36 @@ async function loadTrails(area){
 
         <hr>
 
-        
+        <h2>Étape 14 : Optimisation</h2>
+        <p>
+            <b>Objectif :</b> améliorer l'application, et en particulier les algorithmes de calcul des boucles, avec vos propres idées.
+            Cette étape est volontairement peu guidée : c'est à vous d'analyser le problème et de proposer des solutions.
+        </p>
+        <ul>
+            <li>
+                Les axes d'amélioration possibles sont les suivants. Vous pouvez travailler sur un ou plusieurs d'entre eux :
+                <ol>
+                    <li><b>La qualité des boucles :</b> trouver de meilleures boucles, idéalement les meilleures possibles, pour les quatre combinaisons de critère et de type de boucle. Votre algorithme garantit-il de trouver la meilleure boucle ? Toujours, ou seulement dans certains cas ?</li>
+                    <li><b>Le temps de calcul :</b> l'application doit rester utilisable. Un calcul ne doit pas bloquer la page plus de quelques secondes. Si votre algorithme risque d'être trop long dans certains cas, il doit s'arrêter, donner la meilleure boucle trouvée jusque-là, et indiquer à l'utilisateur que ce n'est peut-être pas la meilleure.</li>
+                    <li><b>Le chargement des données :</b> réduire le nombre de requêtes et le temps de chargement.</li>
+                </ol>
+            </li>
+            <li>
+                Quelques questions pour démarrer votre réflexion :
+                <ul>
+                    <li>Pourquoi les méthodes des étapes 9 à 12 ne trouvent-elles pas toujours la meilleure boucle ? Trouvez un exemple concret sur la carte.</li>
+                    <li>Combien existe-t-il de boucles possibles ? Est-il réaliste de toutes les essayer ? Peut-on éviter d'en essayer une partie, en sachant à l'avance qu'elles ne peuvent pas être meilleures ?</li>
+                    <li>Le problème est-il aussi difficile avec et sans réutilisation des chemins ? Qu'est-ce qui change fondamentalement entre les deux ?</li>
+                </ul>
+            </li>
+            <li>
+                Documentez votre travail dans le <code>README.md</code> de votre dépôt :
+                <ul>
+                    <li>les idées que vous avez eues, celles que vous avez retenues et pourquoi, y compris celles qui n'ont pas fonctionné ;</li>
+                    <li>le principe de vos algorithmes, et leurs limites ;</li>
+                    <li>le tableau de l'étape 13 rempli une seconde fois avec vos nouveaux résultats, et une comparaison commentée des deux tableaux.</li>
+                </ul>
+            </li>
+        </ul>
     </body>
 </html>
